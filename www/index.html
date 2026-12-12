@@ -68,7 +68,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .sm.sv{background:linear-gradient(180deg,#8dffbd,var(--b));color:#02210f;border-color:#d6ffe8}
 .vhead{display:flex;align-items:center;gap:12px;padding:0 0 10px}.vt{flex:1;min-width:0}.vt b{font-size:20px;display:block;text-shadow:0 2px 4px #000;overflow-wrap:anywhere}.vt small{color:#9fc7b0;font-size:11px}
 .vtxt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.65;padding:14px;border-radius:20px;min-height:200px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);user-select:text;-webkit-user-select:text}
-.vbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000 40%)}.vbar .big{margin:0;font-size:15px;padding:13px 6px}
+.vbar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000 40%)}.vbar .big{margin:0;font-size:15px;padding:13px 6px}
+.vbar .wide{grid-column:1/3}
+.shbg{position:fixed;inset:0;background:#000a;z-index:15;display:flex;align-items:flex-end}.shs{width:100%;padding:16px 14px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#06180f;border-top:1px solid var(--a)}.shs h4{margin:0 0 12px;font-size:18px}
+.shg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.shg button{padding:12px 2px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);font-size:26px}.shg span{display:block;font-size:11px;margin-top:4px;color:#dff}
 </style></head><body><div id="app"></div>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -129,7 +132,7 @@ app.innerHTML=`<div class=top><button class=rb data-a=cancel>←</button><h3>${i
 <div class=ebot><div class=rs><span class=rl>${recent.length?'Recent':'Popular'}</span><div class=rstrip>${st.map(c=>`<button class="cell mini${c===draft.icon?' sel':''}" data-a=quick data-v="${c}">${ic(c,36)}</button>`).join('')}</div><button class=pill data-a=choose>Browse All →</button></div>
 <div class=ebtns><button class=sm data-a=choose>🎨 Choose Icon</button><button class=sm data-a=cancel>Cancel</button><button class="sm sv" data-a=save>Save</button></div></div></div>`}
 function view(id){const n=notes.find(x=>x.id===id);if(!n){location.replace('#/');return}
-app.innerHTML=`<div class=top><button class=rb data-a=back>←</button><h3>Note</h3><div class=clk id=clk></div></div><div class=scroll><div class=vhead>${ic(n.icon||'📝',64)}<div class=vt><b>${esc(n.title)}</b><small>🗓 ${fmt(n.t)}</small></div></div><div class=vtxt>${esc(n.body)||'<span class=cr>(empty note)</span>'}</div><p class=cr style="font-size:11px;text-align:center;margin-top:10px">Long-press text to select &amp; copy a part of it</p></div><div class=vbar><button class=big data-a=edit data-v="${n.id}">✏️ Edit</button><button class=big data-a=copy data-v="${n.id}">📋 Copy Full Text</button></div>`;tick()}
+app.innerHTML=`<div class=top><button class=rb data-a=back>←</button><h3>Note</h3><div class=clk id=clk></div></div><div class=scroll style="padding-bottom:140px"><div class=vhead>${ic(n.icon||'📝',64)}<div class=vt><b>${esc(n.title)}</b><small>🗓 ${fmt(n.t)}</small></div></div><div class=vtxt>${esc(n.body)||'<span class=cr>(empty note)</span>'}</div><p class=cr style="font-size:11px;text-align:center;margin-top:10px">Long-press text to select &amp; copy a part of it</p></div><div class=vbar><button class=big data-a=edit data-v="${n.id}">✏️ Edit</button><button class=big data-a=share data-v="${n.id}">📤 Share</button><button class="big wide" data-a=copy data-v="${n.id}">📋 Copy Full Text</button></div>`;tick()}
 function items(){const s=sq.toLowerCase().trim();
 if(s){const o=new Set();KW.forEach(([w,e])=>{if(w.split(' ').some(x=>x.startsWith(s)))Array.from(e).forEach(c=>o.add(c))});CATS.forEach(([n,a])=>{if(n.toLowerCase().includes(s))a.forEach(c=>o.add(c))});if(ALL.includes(sq.trim()))o.add(sq.trim());return[...o]}
 if(tab=='All')return ALL;if(tab=='Recent')return recent;if(tab=='Favorites')return favs;if(tab=='Popular')return POP;return CATS.find(c=>c[0]==tab)[1]}
@@ -146,9 +149,24 @@ function settings(){app.innerHTML=head()+`<div class=sec>${ic('⚙️',44)}<h2>S
 <div class=set><h4>ℹ️ About</h4><p class=cr style="font-size:13px">MY NOTEPAD · Icon Store with ${ALL.length}+ icons<br>Developed by Md. Rezwanul Islam</p></div></div>`+nav('s');tick()}
 function render(){const [,r,id]=(location.hash||'#/').split('/');document.body.dataset.t=cfg.theme;
 if(r=='view'){draft=null;view(id)}else if(r=='edit'||r=='new')editor(id);else if(r=='icons')store();else if(r=='settings'){draft=null;settings()}else{draft=null;list()}}
+function listFmt(ta,e){let v=ta.value,pos=ta.selectionStart,ch=false;const it=e.inputType||'';
+if(it.includes('LineBreak')||it.includes('Paragraph')||e.data==='\n'){
+if(v[pos-1]=='\n'){const ps=v.lastIndexOf('\n',pos-2)+1,line=v.slice(ps,pos-1);const m=line.match(/^(\d+)\. (.*)$/)||line.match(/^(•) (.*)$/);
+if(m){if(!m[2].trim()){v=v.slice(0,ps)+v.slice(pos);pos=ps}else{const ins=m[1]=='•'?'• ':(parseInt(m[1])+1)+'. ';v=v.slice(0,pos)+ins+v.slice(pos);pos+=ins.length}ch=true}}}
+else{const ls=v.lastIndexOf('\n',pos-1)+1;if(v.slice(ls,pos)=='. '){v=v.slice(0,ls)+'• '+v.slice(pos);pos=ls+2;ch=true}}
+if(ch){ta.value=v;ta.setSelectionRange(pos,pos)}}
 const hs=s=>{let x=5381;for(const c of s)x=((x*33)^c.charCodeAt(0))>>>0;return''+x};
 const ACT={
 nav:v=>{location.hash=v},new:()=>{location.hash='#/new'},note:v=>{location.hash='#/view/'+v},edit:v=>{location.hash='#/edit/'+v},
+share:v=>{const n=notes.find(x=>x.id===v);if(!n)return;const txt=n.title+(n.body?'\n\n'+n.body:''),e=encodeURIComponent;
+const o=document.createElement('div');o.className='shbg';
+o.innerHTML='<div class=shs><h4>Share note</h4><div class=shg><button data-k=wa>💬<span>WhatsApp</span></button><button data-k=em>📧<span>E-mail</span></button><button data-k=sms>✉️<span>Message</span></button><button data-k=more>📤<span>More apps</span></button></div><button class=cancel style="width:100%;margin-top:12px" data-k=x>Close</button></div>';
+o.onclick=ev=>{const b=ev.target.closest('button');if(ev.target!==o&&!b)return;const k=b&&b.dataset.k;o.remove();
+if(k=='wa')location.href='https://wa.me/?text='+e(txt);
+else if(k=='em')location.href='mailto:?subject='+e(n.title)+'&body='+e(txt);
+else if(k=='sms')location.href='sms:?body='+e(txt);
+else if(k=='more'){const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Share;if(P)P.share({title:n.title,text:txt,dialogTitle:'Share note'});else if(navigator.share)navigator.share({title:n.title,text:txt});else toast('Share not available')}};
+document.body.appendChild(o)},
 copy:v=>{const n=notes.find(x=>x.id===v);if(!n)return;const txt=n.body||'';if(!txt){toast('Nothing to copy');return}const ok=()=>toast('Note text copied');
 try{const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const r=document.execCommand('copy');ta.remove();if(r){ok();return}}catch(e){}
 if(navigator.clipboard)navigator.clipboard.writeText(txt).then(ok,()=>toast('Copy failed'))},
@@ -170,7 +188,7 @@ pin:()=>{if(cfg.pin){const p=prompt('Enter current PIN to remove');if(p&&hs(p)==
  const b=prompt('Confirm PIN');if(b!==a){toast('PINs do not match');return}cfg.pin=hs(a);S('mn_cfg',cfg);toast('PIN set');render()}};
 app.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&ACT[t.dataset.a])ACT[t.dataset.a](t.dataset.v,t,e)});
 app.addEventListener('input',e=>{const i=e.target.id;
-if(i=='ti')draft.title=e.target.value;else if(i=='bo')draft.body=e.target.value;
+if(i=='ti')draft.title=e.target.value;else if(i=='bo'){listFmt(e.target,e);draft.body=e.target.value}
 else if(i=='sq'){q=e.target.value;$('#cards').innerHTML=cards()}
 else if(i=='si'){sq=e.target.value;tabs();grid()}});
 function lock(){if(!cfg.pin)return;let v='';const o=document.createElement('div');o.id='lock';
