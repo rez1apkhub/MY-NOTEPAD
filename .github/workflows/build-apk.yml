@@ -21,7 +21,6 @@ jobs:
         run: npx cap add android
       - name: Apply app icon
         run: |
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
           cp -r resources/res/* android/app/src/main/res/
       - name: Sync web assets
         run: npx cap sync android
