@@ -1,0 +1,7 @@
+{
+  "appId": "com.rezwan.mynotepad",
+  "appName": "MY NOTEPAD",
+  "webDir": "www",
+  "backgroundColor": "#020b07",
+  "server": { "androidScheme": "https" }
+}

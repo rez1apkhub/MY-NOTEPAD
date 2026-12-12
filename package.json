@@ -1,0 +1,11 @@
+{
+  "name": "my-notepad",
+  "version": "2.0.0",
+  "private": true,
+  "description": "MY NOTEPAD - Developed by Md. Rezwanul Islam",
+  "dependencies": {
+    "@capacitor/android": "^6.1.0",
+    "@capacitor/cli": "^6.1.0",
+    "@capacitor/core": "^6.1.0"
+  }
+}
