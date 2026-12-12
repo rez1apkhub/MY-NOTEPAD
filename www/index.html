@@ -131,7 +131,8 @@ const head=()=>`<div class=hd>${ic('📝',46)}<div><div class=ttl>MY NOTEPAD</di
 const nav=a=>`<div class=nav><button data-a=nav data-v="#/" class="${a=='n'?'on':''}"><span>📝</span>Notes</button><button data-a=nav data-v="#/settings" class="${a=='s'?'on':''}"><span>⚙️</span>Settings</button></div>`;
 function tick(){const e=$('#clk');if(!e)return;const d=new Date();e.innerHTML='<b>'+d.toLocaleTimeString('en-GB',{hour12:false})+'</b>'+d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
 setInterval(tick,1000);
-const save=()=>S('mn_notes',notes);
+function syncWidget(){try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NotesWidget;if(P)P.sync({data:JSON.stringify(notes.map(n=>({id:n.id,title:n.title,body:(n.body||'').slice(0,160),icon:n.icon||'📝',t:n.t||0,pin:n.pin||0})))}).catch(()=>{})}catch(e){}}
+const save=()=>{S('mn_notes',notes);syncWidget()};
 function cards(){const k=q.toLowerCase();const a=notes.filter(n=>k?(n.title+' '+n.body).toLowerCase().includes(k):!n.pin).sort((x,y)=>y.t-x.t);
 return a.length?a.map((n,i)=>`<div class="card c${i%3}" data-a=note data-v="${n.id}">${ic(n.icon||'📝',48)}<div class=tx><b>${esc(n.title)}</b><p>${esc((n.body||'').split('\n')[0])||'&nbsp;'}</p><small>🗓 ${fmt(n.t)}</small></div><button class=dots data-a=menu data-v="${n.id}">⋮</button></div>`).join(''):`<p class=empty>${notes.length&&!k?'All your notes are pinned above.':'No notes found. Tap + to create one.'}</p>`}
 function pinBox(){const ps=notes.filter(n=>n.pin).sort((x,y)=>x.pin-y.pin).slice(0,3);let h='';
@@ -155,7 +156,7 @@ ok.forEach(b=>{b.body=b.body||'';b.t=b.t||Date.now();const i=notes.findIndex(x=>
 favs=[...new Set([...(d.favs||[]),...favs])];recent=[...new Set([...(d.recent||[]),...recent])].slice(0,20);if(['green','blue','purple'].includes(d.theme))cfg.theme=d.theme;
 save();S('mn_favs',favs);S('mn_recent',recent);S('mn_cfg',cfg);toast('Restored '+ok.length+' notes');render()};r.readAsText(f)}
 function editor(id){
-if(id){if(!draft||draft.id!==id){const n=notes.find(x=>x.id===id);if(!n){history.back();return}draft={...n,icon:n.icon||'📝'}}}
+if(id){if(!draft||draft.id!==id){const n=notes.find(x=>x.id===id);if(!n){location.replace('#/');return}draft={...n,icon:n.icon||'📝'}}}
 else if(!draft||draft.id)draft={id:null,title:'',body:'',icon:'📝'};
 const st=(recent.length?recent:POP).slice(0,12);
 app.innerHTML=`<div class=top><button class=rb data-a=cancel>←</button><h3>${id?'Edit Note':'New Note'}</h3><button class="rb ok" data-a=save>✓</button></div><div class=ed>
@@ -189,6 +190,17 @@ if(m){if(!m[2].trim()){v=v.slice(0,ps)+v.slice(pos);pos=ps}else{const ins=m[1]==
 else{const ls=v.lastIndexOf('\n',pos-1)+1;if(v.slice(ls,pos)=='. '){v=v.slice(0,ls)+'• '+v.slice(pos);pos=ls+2;ch=true}}
 if(ch){ta.value=v;ta.setSelectionRange(pos,pos)}}
 const hs=s=>{let x=5381;for(const c of s)x=((x*33)^c.charCodeAt(0))>>>0;return''+x};
+const AppP=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;let lastBack=0;
+function up(){const [,r,id]=(location.hash||'#/').split('/');
+if(r=='icons')return draft?(draft.id?'#/edit/'+draft.id:'#/new'):'#/';
+if(r=='edit')return '#/view/'+id;if(r=='view'||r=='new'||r=='settings')return '#/';return null}
+function exitApp(){const A=AppP();if(A)A.exitApp();else history.back()}
+function goBack(){const sh=document.querySelector('.shbg');if(sh){sh.remove();return}
+if($('#lock')){exitApp();return}
+const u=up();
+if(u){if((location.hash||'').startsWith('#/edit')||(location.hash||'').startsWith('#/new'))draft=null;location.hash=u;return}
+if(sOn){sOn=false;q='';list();return}
+if(Date.now()-lastBack<2000)exitApp();else{lastBack=Date.now();toast('Press back again to exit')}}
 const ACT={
 nav:v=>{location.hash=v},new:()=>{location.hash='#/new'},note:v=>{location.hash='#/view/'+v},edit:v=>{location.hash='#/edit/'+v},
 share:v=>{const n=notes.find(x=>x.id===v);if(!n)return;const txt=n.title+(n.body?'\n\n'+n.body:''),e=encodeURIComponent;
@@ -208,16 +220,16 @@ menu:(v,t,e)=>{e.stopPropagation();const n=notes.find(x=>x.id===v);if(!n)return;
 sheet(n.title,[[n.pin?'📌 Unpin':'📌 Pin to top',()=>{if(n.pin)delete n.pin;else if(notes.filter(x=>x.pin).length>=3){toast('Only 3 notes can be pinned. Unpin one first.');return}else n.pin=Date.now();save();list()}],
 ['✏️ Edit',()=>{location.hash='#/edit/'+v}],['🗑 Delete',()=>{if(confirm('Delete this note?')){notes=notes.filter(x=>x.id!==v);save();list()}}]])},
 pinhint:()=>toast('Tap ⋮ on a note and choose Pin'),backup:()=>doBackup(),restore:()=>$('#rf').click(),
-cancel:()=>{draft=null;history.back()},back:()=>history.back(),
+cancel:()=>{const u=up();draft=null;location.hash=u||'#/'},back:()=>goBack(),
 save:()=>{if(!draft.title.trim()&&!draft.body.trim()){toast('Write something first');return}
 const n={id:draft.id||Date.now().toString(36),title:draft.title.trim()||'Untitled',body:draft.body,icon:draft.icon,t:Date.now(),pin:draft.pin};
-const i=notes.findIndex(x=>x.id===n.id);if(i>=0)notes[i]=n;else notes.push(n);save();draft=null;history.back()},
+const i=notes.findIndex(x=>x.id===n.id);if(i>=0)notes[i]=n;else notes.push(n);save();const u=up();draft=null;location.hash=u||'#/'},
 choose:()=>{sel=draft.icon;tab='All';sq='';location.hash='#/icons'},
 quick:v=>{draft.icon=v;editor(draft.id||undefined)},
 pick:(v,t)=>{sel=v;document.querySelectorAll('#grid .sel').forEach(x=>x.classList.remove('sel'));t.classList.add('sel');foot()},
 tab:v=>{tab=v;sq='';$('#si').value='';tabs();grid()},
 fav:()=>{favs=favs.includes(sel)?favs.filter(x=>x!==sel):[sel,...favs];S('mn_favs',favs);foot();if(tab=='Favorites'&&!sq)grid()},
-use:()=>{draft.icon=sel;recent=[sel,...recent.filter(x=>x!==sel)].slice(0,20);S('mn_recent',recent);history.back()},
+use:()=>{draft.icon=sel;recent=[sel,...recent.filter(x=>x!==sel)].slice(0,20);S('mn_recent',recent);location.hash=up()||'#/'},
 theme:v=>{cfg.theme=v;S('mn_cfg',cfg);render()},
 pin:()=>{if(cfg.pin){const p=prompt('Enter current PIN to remove');if(p&&hs(p)===cfg.pin){cfg.pin='';S('mn_cfg',cfg);toast('PIN removed');render()}else if(p!==null)toast('Wrong PIN');return}
  const a=prompt('Enter new 4-digit PIN');if(a===null)return;if(!/^\d{4}$/.test(a)){toast('PIN must be 4 digits');return}
@@ -233,5 +245,11 @@ const draw=()=>{o.innerHTML=`${ic('🔒',70)}<div style="font-size:20px;font-wei
 o.onclick=e=>{const k=e.target.dataset.k;if(k==null)return;if(k=='⌫')v=v.slice(0,-1);else if(v.length<4)v+=k;
 if(v.length==4){if(hs(v)===cfg.pin){o.remove();return}toast('Wrong PIN');v=''}draw()};
 draw();document.body.appendChild(o)}
-window.addEventListener('hashchange',render);render();lock();
+const A0=AppP();try{if(A0)A0.addListener('backButton',goBack)}catch(e){}
+function openUrl(u){const m=(u||'').match(/^mynotepad:\/\/(\w+)\/?(.*)$/);if(!m)return;
+if(m[1]=='note'&&notes.some(x=>x.id==m[2]))location.hash='#/view/'+m[2];
+else if(m[1]=='new'){draft=null;if(location.hash=='#/new')render();else location.hash='#/new'}
+else if(location.hash!='#/')location.hash='#/'}
+try{if(A0){A0.addListener('appUrlOpen',e=>openUrl(e.url));A0.getLaunchUrl().then(r=>{if(r&&r.url)openUrl(r.url)}).catch(()=>{})}}catch(e){}
+window.addEventListener('hashchange',render);render();lock();syncWidget();
 </script></body></html>
