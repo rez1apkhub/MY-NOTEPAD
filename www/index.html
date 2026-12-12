@@ -109,11 +109,11 @@ const POP=[...new Set(Array.from('🛒🏠🚗✈💰🎁🎂❤⭐📚💼🍔�
 const KW=[['cart shop shopping buy store market grocery','🛒🛍🏪🏬🧺'],['home house room','🏠🏡🛋🛏'],['car vehicle drive','🚗🚕🚙🚘'],['bus taxi','🚌🚕'],['bike bicycle','🚲🏍'],['plane flight travel airplane','✈🛫🛬'],['money cash dollar pay price','💰💵💴💶💷💸💲'],['card bank','💳🏦'],['gift present','🎁🎀'],['cake birthday party','🎂🍰🧁🎉🥳'],['heart love','❤💕💖💞'],['star favorite','⭐🌟✨'],['book read study','📚📖📕📗📘📙'],['work office job','💼🏢📊'],['food eat','🍔🍕🍟🍽🍴'],['coffee tea','☕🫖'],['camera photo','📷📸'],['music song','🎵🎶🎧🎤'],['ball football soccer','⚽🏀🏈'],['mosque islam masjid dua','🕌🕋☪🤲🙏'],['hospital doctor health','🏥🩺💊💉'],['medicine pill','💊💉'],['phone mobile call','📱📞☎'],['computer laptop','💻🖥'],['school education','🏫🎓📚'],['idea light bulb','💡'],['key lock','🔑🔒'],['note write pen','📝✏🖊'],['calendar date','📅📆🗓'],['clock time alarm','⏰🕰⌚'],['sun weather','☀🌤⛅'],['rain','🌧☔'],['tree plant','🌳🌴🌱'],['flower','🌹🌸🌺🌻'],['dog cat animal pet','🐶🐱🐕🐈'],['baby child','👶🧒'],['family','👪👨👩'],['game play','🎮🕹🎲'],['trophy win','🏆🥇'],['tools repair','🔧🔨🛠🧰'],['shirt cloth dress','👕👗👖'],['shoe','👟👠'],['mail email letter','✉📧📩'],['chat message','💬💭'],['location map pin','📍🗺'],['fire','🔥'],['water drink','💧🥤🍹'],['pizza burger','🍕🍔']];
 const POPSET=new Set(POP);let draft=null,sel='',tab='All',sq='',cur=[],lim=0,q='',sOn=false;
 const ic=(c,s)=>`<div class=ico style="width:${s}px;height:${s}px;font-size:${Math.round(s*.56)}px"><i>${c}\uFE0F</i></div>`;
-const fmt=t=>{const d=new Date(t);return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+' • '+d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})};
+const fmt=t=>{const d=new Date(t);return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})+' • '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false})};
 const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)};
 const head=()=>`<div class=hd>${ic('📝',46)}<div><div class=ttl>MY NOTEPAD</div><div class=cr>Developed by Md. Rezwanul Islam</div></div><div class=clk id=clk></div></div>`;
 const nav=a=>`<div class=nav><button data-a=nav data-v="#/" class="${a=='n'?'on':''}"><span>📝</span>Notes</button><button data-a=nav data-v="#/settings" class="${a=='s'?'on':''}"><span>⚙️</span>Settings</button></div>`;
-function tick(){const e=$('#clk');if(!e)return;const d=new Date();e.innerHTML='<b>'+d.toLocaleTimeString('en-GB')+'</b>'+d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
+function tick(){const e=$('#clk');if(!e)return;const d=new Date();e.innerHTML='<b>'+d.toLocaleTimeString('en-GB',{hour12:false})+'</b>'+d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
 setInterval(tick,1000);
 const save=()=>S('mn_notes',notes);
 function cards(){const k=q.toLowerCase();const a=notes.filter(n=>!k||(n.title+' '+n.body).toLowerCase().includes(k)).sort((x,y)=>y.t-x.t);
@@ -149,7 +149,7 @@ if(r=='view'){draft=null;view(id)}else if(r=='edit'||r=='new')editor(id);else if
 const hs=s=>{let x=5381;for(const c of s)x=((x*33)^c.charCodeAt(0))>>>0;return''+x};
 const ACT={
 nav:v=>{location.hash=v},new:()=>{location.hash='#/new'},note:v=>{location.hash='#/view/'+v},edit:v=>{location.hash='#/edit/'+v},
-copy:v=>{const n=notes.find(x=>x.id===v);if(!n)return;const txt=n.title+(n.body?'\n\n'+n.body:'');const ok=()=>toast('Full text copied');
+copy:v=>{const n=notes.find(x=>x.id===v);if(!n)return;const txt=n.body||'';if(!txt){toast('Nothing to copy');return}const ok=()=>toast('Note text copied');
 try{const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const r=document.execCommand('copy');ta.remove();if(r){ok();return}}catch(e){}
 if(navigator.clipboard)navigator.clipboard.writeText(txt).then(ok,()=>toast('Copy failed'))},
 search:()=>{sOn=!sOn;q='';list();if(sOn)$('#sq').focus()},
