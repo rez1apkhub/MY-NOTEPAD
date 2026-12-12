@@ -19,6 +19,12 @@ jobs:
         run: npm install
       - name: Add Android platform
         run: npx cap add android
+      - name: Add home-screen widget (native code)
+        run: |
+          mkdir -p android/app/src/main/java/com/rezwan/mynotepad
+          cp native/java/*.java android/app/src/main/java/com/rezwan/mynotepad/
+          cp -r native/res/* android/app/src/main/res/
+          python3 native/patch_manifest.py
       - name: Apply app icon
         run: |
           cp -r resources/res/* android/app/src/main/res/
