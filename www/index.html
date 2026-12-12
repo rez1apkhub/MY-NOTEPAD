@@ -60,6 +60,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #lock{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 0,var(--c),#000);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
 #lock .dt{display:flex;gap:14px}#lock .dt i{width:16px;height:16px;border-radius:50%;border:2px solid var(--a)}#lock .dt i.f{background:var(--a);box-shadow:0 0 10px var(--a)}
 .pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}.pad button{height:72px;border-radius:50%;font-size:26px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25)}
+.ed{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 14px 10px}.ed .erow{margin-bottom:8px}.ed #bo{flex:1;min-height:0;margin-bottom:8px}
+.ebot{flex:none}.rs{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rl{font-size:11px;color:#9fc7b0}
+.rstrip{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.rstrip::-webkit-scrollbar{display:none}.cell.mini{padding:2px;border-radius:12px;flex:none}
+.rs .pill{font-size:12px;padding:5px 10px;white-space:nowrap}
+.ebtns{display:flex;gap:8px}.sm{flex:1;padding:9px 6px;font-size:13px;font-weight:700;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2)}
+.sm.sv{background:linear-gradient(180deg,#8dffbd,var(--b));color:#02210f;border-color:#d6ffe8}
+.vhead{display:flex;align-items:center;gap:12px;padding:0 0 10px}.vt{flex:1;min-width:0}.vt b{font-size:20px;display:block;text-shadow:0 2px 4px #000;overflow-wrap:anywhere}.vt small{color:#9fc7b0;font-size:11px}
+.vtxt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.65;padding:14px;border-radius:20px;min-height:200px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);user-select:text;-webkit-user-select:text}
+.vbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000 40%)}.vbar .big{margin:0;font-size:15px;padding:13px 6px}
 </style></head><body><div id="app"></div>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -113,13 +122,14 @@ function list(){app.innerHTML=head()+`<div class=sec>${ic('📝',44)}<h2>Notes</
 function editor(id){
 if(id){if(!draft||draft.id!==id){const n=notes.find(x=>x.id===id);if(!n){history.back();return}draft={...n,icon:n.icon||'📝'}}}
 else if(!draft||draft.id)draft={id:null,title:'',body:'',icon:'📝'};
-const st=(recent.length?recent:POP).slice(0,10);
-app.innerHTML=`<div class=top><button class=rb data-a=cancel>←</button><h3>${id?'Edit Note':'New Note'}</h3><button class="rb ok" data-a=save>✓</button></div><div class=scroll>
-<div class=erow><div data-a=choose>${ic(draft.icon,86)}<span class=pen>✎</span></div><div style="flex:1"><input id=ti placeholder="Note title" value="${esc(draft.title)}"></div></div>
+const st=(recent.length?recent:POP).slice(0,12);
+app.innerHTML=`<div class=top><button class=rb data-a=cancel>←</button><h3>${id?'Edit Note':'New Note'}</h3><button class="rb ok" data-a=save>✓</button></div><div class=ed>
+<div class=erow><div data-a=choose>${ic(draft.icon,60)}<span class=pen>✎</span></div><div style="flex:1"><input id=ti placeholder="Note title" value="${esc(draft.title)}"></div></div>
 <textarea id=bo placeholder="Write your note here...">${esc(draft.body)}</textarea>
-<button class=big data-a=choose>🎨 Choose Icon</button>
-<div class=panel><div class=ph><span>${recent.length?'Recently used':'Select Icon'}</span><button class=pill data-a=choose>Browse All →</button></div><div class=strip>${st.map(c=>`<button class="cell${c===draft.icon?' sel':''}" data-a=quick data-v="${c}">${ic(c,52)}</button>`).join('')}</div></div>
-<div class=btns><button class=cancel data-a=cancel>Cancel</button><button class=big data-a=save style="margin:0">Save</button></div></div>`}
+<div class=ebot><div class=rs><span class=rl>${recent.length?'Recent':'Popular'}</span><div class=rstrip>${st.map(c=>`<button class="cell mini${c===draft.icon?' sel':''}" data-a=quick data-v="${c}">${ic(c,36)}</button>`).join('')}</div><button class=pill data-a=choose>Browse All →</button></div>
+<div class=ebtns><button class=sm data-a=choose>🎨 Choose Icon</button><button class=sm data-a=cancel>Cancel</button><button class="sm sv" data-a=save>Save</button></div></div></div>`}
+function view(id){const n=notes.find(x=>x.id===id);if(!n){location.replace('#/');return}
+app.innerHTML=`<div class=top><button class=rb data-a=back>←</button><h3>Note</h3><div class=clk id=clk></div></div><div class=scroll><div class=vhead>${ic(n.icon||'📝',64)}<div class=vt><b>${esc(n.title)}</b><small>🗓 ${fmt(n.t)}</small></div></div><div class=vtxt>${esc(n.body)||'<span class=cr>(empty note)</span>'}</div><p class=cr style="font-size:11px;text-align:center;margin-top:10px">Long-press text to select &amp; copy a part of it</p></div><div class=vbar><button class=big data-a=edit data-v="${n.id}">✏️ Edit</button><button class=big data-a=copy data-v="${n.id}">📋 Copy Full Text</button></div>`;tick()}
 function items(){const s=sq.toLowerCase().trim();
 if(s){const o=new Set();KW.forEach(([w,e])=>{if(w.split(' ').some(x=>x.startsWith(s)))Array.from(e).forEach(c=>o.add(c))});CATS.forEach(([n,a])=>{if(n.toLowerCase().includes(s))a.forEach(c=>o.add(c))});if(ALL.includes(sq.trim()))o.add(sq.trim());return[...o]}
 if(tab=='All')return ALL;if(tab=='Recent')return recent;if(tab=='Favorites')return favs;if(tab=='Popular')return POP;return CATS.find(c=>c[0]==tab)[1]}
@@ -135,10 +145,13 @@ function settings(){app.innerHTML=head()+`<div class=sec>${ic('⚙️',44)}<h2>S
 <div class=set><h4>🔒 PIN Lock</h4><p class=cr style="font-size:13px">${cfg.pin?'PIN lock is ON.':'Secure your notes with a 4-digit PIN.'}</p><button class=big data-a=pin style="margin:0">${cfg.pin?'Remove PIN':'Set PIN'}</button></div>
 <div class=set><h4>ℹ️ About</h4><p class=cr style="font-size:13px">MY NOTEPAD · Icon Store with ${ALL.length}+ icons<br>Developed by Md. Rezwanul Islam</p></div></div>`+nav('s');tick()}
 function render(){const [,r,id]=(location.hash||'#/').split('/');document.body.dataset.t=cfg.theme;
-if(r=='edit'||r=='new')editor(id);else if(r=='icons')store();else if(r=='settings'){draft=null;settings()}else{draft=null;list()}}
+if(r=='view'){draft=null;view(id)}else if(r=='edit'||r=='new')editor(id);else if(r=='icons')store();else if(r=='settings'){draft=null;settings()}else{draft=null;list()}}
 const hs=s=>{let x=5381;for(const c of s)x=((x*33)^c.charCodeAt(0))>>>0;return''+x};
 const ACT={
-nav:v=>{location.hash=v},new:()=>{location.hash='#/new'},note:v=>{location.hash='#/edit/'+v},
+nav:v=>{location.hash=v},new:()=>{location.hash='#/new'},note:v=>{location.hash='#/view/'+v},edit:v=>{location.hash='#/edit/'+v},
+copy:v=>{const n=notes.find(x=>x.id===v);if(!n)return;const txt=n.title+(n.body?'\n\n'+n.body:'');const ok=()=>toast('Full text copied');
+try{const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const r=document.execCommand('copy');ta.remove();if(r){ok();return}}catch(e){}
+if(navigator.clipboard)navigator.clipboard.writeText(txt).then(ok,()=>toast('Copy failed'))},
 search:()=>{sOn=!sOn;q='';list();if(sOn)$('#sq').focus()},
 del:(v,t,e)=>{e.stopPropagation();if(confirm('Delete this note?')){notes=notes.filter(n=>n.id!==v);save();$('#cards').innerHTML=cards()}},
 cancel:()=>{draft=null;history.back()},back:()=>history.back(),
