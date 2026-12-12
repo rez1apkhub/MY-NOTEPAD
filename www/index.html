@@ -72,6 +72,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .vbar .wide{grid-column:1/3}
 .shbg{position:fixed;inset:0;background:#000a;z-index:15;display:flex;align-items:flex-end}.shs{width:100%;padding:16px 14px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#06180f;border-top:1px solid var(--a)}.shs h4{margin:0 0 12px;font-size:18px}
 .shg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.shg button{padding:12px 2px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);font-size:26px}.shg span{display:block;font-size:11px;margin-top:4px;color:#dff}
+.sec{margin:4px 14px 6px;padding:5px 8px;border-radius:16px;gap:8px}.sec h2{font-size:19px}.sec .sb{width:34px;height:34px;font-size:16px;border-radius:12px}
+.inp{padding:7px 12px;font-size:14px;margin:0 14px 6px;width:calc(100% - 28px)}
+.pinbox{margin:0 14px 8px;padding:8px;border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.02));border:1px solid color-mix(in srgb,var(--a) 45%,transparent);box-shadow:0 4px 12px #000a}
+.pbh{font-size:12px;font-weight:700;margin-bottom:6px}.pbh small{color:#9fc7b0;font-weight:400}.pins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:16px;border:1px solid rgba(255,255,255,.25);box-shadow:0 4px 8px #000a,inset 0 1px 2px rgba(255,255,255,.3);min-width:0}
+.pt b{font-size:12px;text-align:center;width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;min-height:30px}
+.pt.pe{border:1.5px dashed rgba(255,255,255,.3);background:rgba(255,255,255,.03);box-shadow:none;color:#9fc7b0}.pt.pe span{font-size:26px;line-height:38px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+.cgrid .card{flex-direction:column;align-items:flex-start;gap:6px;padding:10px;margin:0;border-radius:20px;min-width:0}
+.cgrid .tx{width:100%}.cgrid .card b,.cgrid .card p{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.cgrid .card b{font-size:15px}.cgrid .card p{font-size:13px}.cgrid .card small{font-size:10.5px;display:block}
+.cgrid .dots{position:absolute;top:2px;right:2px;padding:6px 10px}
+.mi{display:block;width:100%;text-align:left;padding:13px 12px;font-size:16px;border-radius:14px;margin-bottom:6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15)}
 </style></head><body><div id="app"></div>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -119,9 +132,28 @@ const nav=a=>`<div class=nav><button data-a=nav data-v="#/" class="${a=='n'?'on'
 function tick(){const e=$('#clk');if(!e)return;const d=new Date();e.innerHTML='<b>'+d.toLocaleTimeString('en-GB',{hour12:false})+'</b>'+d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
 setInterval(tick,1000);
 const save=()=>S('mn_notes',notes);
-function cards(){const k=q.toLowerCase();const a=notes.filter(n=>!k||(n.title+' '+n.body).toLowerCase().includes(k)).sort((x,y)=>y.t-x.t);
-return a.length?a.map((n,i)=>`<div class="card c${i%3}" data-a=note data-v="${n.id}">${ic(n.icon||'📝',64)}<div class=tx><b>${esc(n.title)}</b><p>${esc((n.body||'').split('\n')[0])||'&nbsp;'}</p><small>🗓 ${fmt(n.t)}</small></div><button class=dots data-a=del data-v="${n.id}">⋮</button></div>`).join(''):'<p class=empty>No notes found. Tap + to create one.</p>'}
-function list(){app.innerHTML=head()+`<div class=sec>${ic('📝',44)}<h2>Notes</h2><button class=sb data-a=search>🔍</button></div>`+(sOn?`<input class=inp id=sq placeholder="Search notes..." value="${esc(q)}">`:'')+`<div class=scroll id=cards>${cards()}</div><button class=fab data-a=new>+</button>`+nav('n');tick()}
+function cards(){const k=q.toLowerCase();const a=notes.filter(n=>k?(n.title+' '+n.body).toLowerCase().includes(k):!n.pin).sort((x,y)=>y.t-x.t);
+return a.length?a.map((n,i)=>`<div class="card c${i%3}" data-a=note data-v="${n.id}">${ic(n.icon||'📝',48)}<div class=tx><b>${esc(n.title)}</b><p>${esc((n.body||'').split('\n')[0])||'&nbsp;'}</p><small>🗓 ${fmt(n.t)}</small></div><button class=dots data-a=menu data-v="${n.id}">⋮</button></div>`).join(''):`<p class=empty>${notes.length&&!k?'All your notes are pinned above.':'No notes found. Tap + to create one.'}</p>`}
+function pinBox(){const ps=notes.filter(n=>n.pin).sort((x,y)=>x.pin-y.pin).slice(0,3);let h='';
+for(let i=0;i<3;i++){const n=ps[i];h+=n?`<div class="pt c${i}" data-a=note data-v="${n.id}">${ic(n.icon||'📝',38)}<b>${esc(n.title)}</b></div>`:`<div class="pt pe" data-a=pinhint><span>＋</span><b>Pin a note</b></div>`}
+return `<div class=pinbox><div class=pbh>📌 Pinned <small>${ps.length}/3</small></div><div class=pins>${h}</div></div>`}
+function list(){app.innerHTML=head()+`<div class=sec>${ic('📝',32)}<h2>Notes</h2><button class=sb data-a=search>🔍</button></div>`+(sOn?`<input class=inp id=sq placeholder="Search notes..." value="${esc(q)}">`:'')+pinBox()+`<div class="scroll cgrid" id=cards>${cards()}</div><button class=fab data-a=new>+</button>`+nav('n');tick()}
+function sheet(t,bs){const o=document.createElement('div');o.className='shbg';o.innerHTML=`<div class=shs><h4>${esc(t)}</h4>${bs.map((b,i)=>`<button class=mi data-i=${i}>${b[0]}</button>`).join('')}<button class=cancel style="width:100%;margin-top:6px" data-i=x>Close</button></div>`;
+o.onclick=e=>{const b=e.target.closest('button');if(e.target!==o&&!b)return;const i=b&&b.dataset.i;o.remove();if(i!=null&&i!='x')bs[i][1]()};document.body.appendChild(o)}
+async function doBackup(){const d=new Date(),z=n=>String(n).padStart(2,'0');
+const data=JSON.stringify({app:'MY NOTEPAD',v:1,created:d.toISOString(),notes,favs,recent,theme:cfg.theme},null,1);
+const name=`MY-NOTEPAD-backup-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.json`;
+const P=window.Capacitor&&Capacitor.Plugins;
+try{if(P&&P.Filesystem&&P.Share){const r=await P.Filesystem.writeFile({path:name,data,directory:'CACHE',encoding:'utf8'});await P.Share.share({title:name,files:[r.uri],dialogTitle:'Save backup file'})}
+else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click()}}
+catch(e){if(!/cancel/i.test(String(e&&e.message||e)))toast('Backup failed')}}
+function restoreFile(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{inp.value='';let d;try{d=JSON.parse(r.result)}catch(e){toast('Invalid backup file');return}
+if(!d||!Array.isArray(d.notes)){toast('Not a MY NOTEPAD backup');return}
+const ok=d.notes.filter(n=>n&&n.id&&typeof n.title=='string');
+if(!confirm('Restore '+ok.length+' notes from this backup? Your current notes stay; matching notes are updated.'))return;
+ok.forEach(b=>{b.body=b.body||'';b.t=b.t||Date.now();const i=notes.findIndex(x=>x.id===b.id);if(i>=0)notes[i]=b;else notes.push(b)});
+favs=[...new Set([...(d.favs||[]),...favs])];recent=[...new Set([...(d.recent||[]),...recent])].slice(0,20);if(['green','blue','purple'].includes(d.theme))cfg.theme=d.theme;
+save();S('mn_favs',favs);S('mn_recent',recent);S('mn_cfg',cfg);toast('Restored '+ok.length+' notes');render()};r.readAsText(f)}
 function editor(id){
 if(id){if(!draft||draft.id!==id){const n=notes.find(x=>x.id===id);if(!n){history.back();return}draft={...n,icon:n.icon||'📝'}}}
 else if(!draft||draft.id)draft={id:null,title:'',body:'',icon:'📝'};
@@ -146,6 +178,7 @@ tabs();grid();foot();$('#grid').addEventListener('scroll',e=>{const g=e.target;i
 function settings(){app.innerHTML=head()+`<div class=sec>${ic('⚙️',44)}<h2>Settings</h2></div><div class=scroll>
 <div class=set><h4>🎨 3D Theme</h4><div class=chips><button class="chip${cfg.theme=='green'?' on':''}" style="background:#0a8f46" data-a=theme data-v=green>Green</button><button class="chip${cfg.theme=='blue'?' on':''}" style="background:#1565c8" data-a=theme data-v=blue>Blue</button><button class="chip${cfg.theme=='purple'?' on':''}" style="background:#7b2fd0" data-a=theme data-v=purple>Purple</button></div></div>
 <div class=set><h4>🔒 PIN Lock</h4><p class=cr style="font-size:13px">${cfg.pin?'PIN lock is ON.':'Secure your notes with a 4-digit PIN.'}</p><button class=big data-a=pin style="margin:0">${cfg.pin?'Remove PIN':'Set PIN'}</button></div>
+<div class=set><h4>💾 Backup & Restore</h4><p class=cr style="font-size:13px">Create a backup file of all your notes anytime and keep it safe (Drive, WhatsApp, Files...). Restore it later whenever you need.</p><div class=btns><button class=sm data-a=backup>📤 Create Backup</button><button class=sm data-a=restore>📥 Restore Backup</button></div><input type=file id=rf accept="*/*" style="display:none"></div>
 <div class=set><h4>ℹ️ About</h4><p class=cr style="font-size:13px">MY NOTEPAD · Icon Store with ${ALL.length}+ icons<br>Developed by Md. Rezwanul Islam</p></div></div>`+nav('s');tick()}
 function render(){const [,r,id]=(location.hash||'#/').split('/');document.body.dataset.t=cfg.theme;
 if(r=='view'){draft=null;view(id)}else if(r=='edit'||r=='new')editor(id);else if(r=='icons')store();else if(r=='settings'){draft=null;settings()}else{draft=null;list()}}
@@ -171,10 +204,13 @@ copy:v=>{const n=notes.find(x=>x.id===v);if(!n)return;const txt=n.body||'';if(!t
 try{const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const r=document.execCommand('copy');ta.remove();if(r){ok();return}}catch(e){}
 if(navigator.clipboard)navigator.clipboard.writeText(txt).then(ok,()=>toast('Copy failed'))},
 search:()=>{sOn=!sOn;q='';list();if(sOn)$('#sq').focus()},
-del:(v,t,e)=>{e.stopPropagation();if(confirm('Delete this note?')){notes=notes.filter(n=>n.id!==v);save();$('#cards').innerHTML=cards()}},
+menu:(v,t,e)=>{e.stopPropagation();const n=notes.find(x=>x.id===v);if(!n)return;
+sheet(n.title,[[n.pin?'📌 Unpin':'📌 Pin to top',()=>{if(n.pin)delete n.pin;else if(notes.filter(x=>x.pin).length>=3){toast('Only 3 notes can be pinned. Unpin one first.');return}else n.pin=Date.now();save();list()}],
+['✏️ Edit',()=>{location.hash='#/edit/'+v}],['🗑 Delete',()=>{if(confirm('Delete this note?')){notes=notes.filter(x=>x.id!==v);save();list()}}]])},
+pinhint:()=>toast('Tap ⋮ on a note and choose Pin'),backup:()=>doBackup(),restore:()=>$('#rf').click(),
 cancel:()=>{draft=null;history.back()},back:()=>history.back(),
 save:()=>{if(!draft.title.trim()&&!draft.body.trim()){toast('Write something first');return}
-const n={id:draft.id||Date.now().toString(36),title:draft.title.trim()||'Untitled',body:draft.body,icon:draft.icon,t:Date.now()};
+const n={id:draft.id||Date.now().toString(36),title:draft.title.trim()||'Untitled',body:draft.body,icon:draft.icon,t:Date.now(),pin:draft.pin};
 const i=notes.findIndex(x=>x.id===n.id);if(i>=0)notes[i]=n;else notes.push(n);save();draft=null;history.back()},
 choose:()=>{sel=draft.icon;tab='All';sq='';location.hash='#/icons'},
 quick:v=>{draft.icon=v;editor(draft.id||undefined)},
@@ -187,6 +223,7 @@ pin:()=>{if(cfg.pin){const p=prompt('Enter current PIN to remove');if(p&&hs(p)==
  const a=prompt('Enter new 4-digit PIN');if(a===null)return;if(!/^\d{4}$/.test(a)){toast('PIN must be 4 digits');return}
  const b=prompt('Confirm PIN');if(b!==a){toast('PINs do not match');return}cfg.pin=hs(a);S('mn_cfg',cfg);toast('PIN set');render()}};
 app.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&ACT[t.dataset.a])ACT[t.dataset.a](t.dataset.v,t,e)});
+app.addEventListener('change',e=>{if(e.target.id=='rf')restoreFile(e.target)});
 app.addEventListener('input',e=>{const i=e.target.id;
 if(i=='ti')draft.title=e.target.value;else if(i=='bo'){listFmt(e.target,e);draft.body=e.target.value}
 else if(i=='sq'){q=e.target.value;$('#cards').innerHTML=cards()}
